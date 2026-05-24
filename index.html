@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>軽量録画</title>
+
+    <style>
+        body {
+            background: black;
+            color: white;
+            text-align: center;
+            margin-top: 100px;
+            font-family: sans-serif;
+        }
+
+        button {
+            font-size: 24px;
+            padding: 20px 40px;
+            margin: 20px;
+            border: none;
+            border-radius: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <button id="start">a</button>
+    <button id="stop">b</button>
+
+    <script>
+        let mediaRecorder;
+        let recordedChunks = [];
+
+        async function init() {
+
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: "environment",
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    frameRate: { ideal: 60 }
+                },
+                audio: {
+                    echoCancellation: false,
+                    noiseSuppression: false,
+                    autoGainControl: false
+                }
+            });
+
+            mediaRecorder = new MediaRecorder(stream, {
+                mimeType: "video/webm"
+            });
+
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) {
+                    recordedChunks.push(e.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+
+                const blob = new Blob(recordedChunks, {
+                    type: "video/webm"
+                });
+
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "video.webm";
+                a.click();
+
+                recordedChunks = [];
+            };
+        }
+
+        document.getElementById("start").onclick = () => {
+            mediaRecorder.start();
+        };
+
+        document.getElementById("stop").onclick = () => {
+            mediaRecorder.stop();
+        };
+
+        init();
+    </script>
+
+</body>
+
+</html>
